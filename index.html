@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KASIR X-ULTRA V5</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <style>
+        /* CSS MURNI - NO EXTERNAL LINKS */
+        :root { --p: #6366f1; --bg: #0f172a; --c: #1e293b; --s: #10b981; --r: #ef4444; }
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: #f8fafc; margin: 0; padding: 15px; min-height: 100vh; user-select: none; }
+        
+        .header { margin-bottom: 20px; }
+        .header h1 { margin: 0; font-size: 28px; font-weight: 900; background: linear-gradient(45deg, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .glass { background: var(--c); border-radius: 24px; padding: 20px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+        
+        /* SEARCH & INPUT */
+        .search-box { position: relative; margin-bottom: 15px; }
+        input { width: 100%; background: #0f172a; border: 1px solid #334155; padding: 16px; border-radius: 16px; color: white; margin-bottom: 10px; outline: none; font-size: 16px; transition: 0.3s; }
+        input:focus { border-color: var(--p); box-shadow: 0 0 0 3px rgba(99,102,241,0.2); }
+
+        .btn { width: 100%; border: none; padding: 16px; border-radius: 16px; font-weight: 800; cursor: pointer; font-size: 14px; text-transform: uppercase; transition: 0.2s; }
+        .btn-p { background: var(--p); color: white; box-shadow: 0 8px 16px rgba(99,102,241,0.3); }
+        .btn:active { transform: scale(0.96); }
+
+        /* KASIR GRID */
+        .grid { display: grid; grid-template-cols: 1fr 1fr; gap: 12px; margin-bottom: 100px; }
+        .card-p { background: var(--c); padding: 20px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); text-align: left; }
+        .card-p b { display: block; font-size: 15px; margin-bottom: 4px; }
+        .card-p span { color: var(--p); font-weight: 900; font-size: 14px; }
+
+        /* NAV BAR */
+        .nav { position: fixed; bottom: 15px; left: 15px; right: 15px; background: rgba(30,41,59,0.9); backdrop-filter: blur(10px); display: flex; border-radius: 30px; padding: 8px; border: 1px solid rgba(255,255,255,0.1); z-index: 100; }
+        .nav-btn { flex: 1; border: none; background: none; color: #64748b; padding: 14px; font-weight: 800; font-size: 11px; border-radius: 22px; transition: 0.3s; }
+        .nav-btn.active { background: var(--p); color: white; }
+
+        /* MODAL PEMBAYARAN KEREN */
+        .modal { position: fixed; inset: 0; background: rgba(15,23,42,0.95); display: none; align-items: flex-end; justify-content: center; z-index: 200; }
+        .modal.active { display: flex; animation: slideUp 0.3s ease-out; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        
+        .modal-content { background: var(--c); width: 100%; max-width: 500px; border-radius: 30px 30px 0 0; padding: 30px; text-align: center; }
+        .receipt-line { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; opacity: 0.7; }
+        .grand-total { font-size: 32px; font-weight: 900; color: var(--p); margin: 20px 0; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>KASIR X PRO</h1>
+        <div style="font-size: 10px; font-weight: 800; opacity: 0.4;">VERSI 5.0 | OFFLINE STABLE</div>
+    </div>
+
+    <div id="tab-kasir-content">
+        <div class="search-box">
+            <input type="text" id="search-kasir" placeholder="Cari produk..." oninput="renderKasir()">
+        </div>
+        <div class="grid" id="list-kasir"></div>
+        
+        <div class="glass" style="position: fixed; bottom: 85px; left: 15px; right: 15px; margin-bottom: 0; padding: 15px; z-index: 90;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div id="cart-info" style="font-size: 12px; font-weight: bold;">0 Item</div>
+                <div id="total-view" style="font-size: 20px; font-weight: 900; color: var(--p);">Rp 0</div>
+            </div>
+            <button class="btn btn-p" style="margin-top: 10px; padding: 12px;" onclick="bukaBayar()">BAYAR SEKARANG</button>
+        </div>
+    </div>
+
+    <div id="tab-stok-content" class="hidden">
+        <div class="glass">
+            <h3 style="margin: 0 0 15px 0;">Entry Barang</h3>
+            <input type="text" id="in-n" placeholder="Nama Barang">
+            <input type="number" id="in-h" placeholder="Harga Jual">
+            <input type="number" id="in-s" placeholder="Jumlah Stok">
+            <button class="btn btn-p" style="background: var(--s);" onclick="simpanBarang()">SIMPAN STOK</button>
+        </div>
+        <input type="text" id="search-stok" placeholder="Cari di gudang..." oninput="renderStok()" style="margin-bottom: 15px;">
+        <div id="list-stok" style="margin-bottom: 100px;"></div>
+    </div>
+
+    <div id="tab-riwayat-content" class="hidden" style="margin-bottom: 100px;">
+        <div id="list-riw"></div>
+    </div>
+
+    <div class="nav">
+        <button class="nav-btn active" id="b-kasir" onclick="tab('kasir')">KASIR</button>
+        <button class="nav-btn" id="b-stok" onclick="tab('stok')">GUDANG</button>
+        <button class="nav-btn" id="b-riwayat" onclick="tab('riwayat')">LAPORAN</button>
+    </div>
+
+    <div class="modal" id="modal-p">
+        <div class="modal-content">
+            <div style="width: 40px; height: 4px; background: #334155; border-radius: 2px; margin: 0 auto 20px;"></div>
+            <h2 style="margin: 0;">CHECKOUT</h2>
+            <div class="grand-total" id="m-total">Rp 0</div>
+            
+            <div id="m-list" style="max-height: 150px; overflow-y: auto; margin-bottom: 20px; text-align: left; padding: 0 10px;"></div>
+            
+            <input type="number" id="m-input-bayar" placeholder="Input Nominal Uang" oninput="hitungK()" style="text-align: center; font-size: 24px; border-color: var(--p);">
+            
+            <div class="receipt-line" style="margin-top: 20px;">
+                <span>KEMBALIAN</span>
+                <b id="m-kembali" style="color: var(--s); font-size: 18px;">Rp 0</b>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 25px;">
+                <button class="btn" style="background: #334155; color: white;" onclick="tutupBayar()">BATAL</button>
+                <button class="btn btn-p" onclick="gasBayar()">PROSES & CETAK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let DATA = JSON.parse(localStorage.getItem('X_DATA')) || [];
+        let CART = [];
+        let LOG = JSON.parse(localStorage.getItem('X_LOG')) || [];
+
+        function tab(t) {
+            document.querySelectorAll('[id$="-content"]').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-'+t+'-content').classList.remove('hidden');
+            document.getElementById('b-'+t).classList.add('active');
+            if(t==='kasir') renderKasir(); if(t==='stok') renderStok(); if(t==='riwayat') renderRiwayat();
+        }
+
+        function simpanBarang() {
+            const n=document.getElementById('in-n').value, h=parseInt(document.getElementById('in-h').value), s=parseInt(document.getElementById('in-s').value);
+            if(!n||!h) return alert('Nama & Harga wajib isi!');
+            DATA.push({id:Date.now(), n, h, s});
+            save(); renderStok();
+            document.getElementById('in-n').value=''; document.getElementById('in-h').value=''; document.getElementById('in-s').value='';
+        }
+
+        function renderStok() {
+            const key = document.getElementById('search-stok').value.toLowerCase();
+            const filtered = DATA.filter(i => i.n.toLowerCase().includes(key));
+            document.getElementById('list-stok').innerHTML = filtered.map(i => `
+                <div class="glass" style="display:flex; justify-content:space-between; align-items:center; padding:15px; margin-bottom:8px;">
+                    <div><b>${i.n}</b><small style="opacity:0.5">Rp ${i.h.toLocaleString()} | Stok: ${i.s}</small></div>
+                    <button onclick="hapusH(${i.id})" style="background:none; border:none; color:var(--r); font-weight:bold;">HAPUS</button>
+                </div>
+            `).join('');
+        }
+
+        function renderKasir() {
+            const key = document.getElementById('search-kasir').value.toLowerCase();
+            const filtered = DATA.filter(i => i.n.toLowerCase().includes(key));
+            document.getElementById('list-kasir').innerHTML = filtered.map(i => `
+                <div class="card-p" onclick="keCart(${i.id})">
+                    <small style="opacity:0.5; font-size:9px;">Stok: ${i.s}</small>
+                    <b>${i.n}</b>
+                    <span>Rp ${i.h.toLocaleString()}</span>
+                </div>
+            `).join('');
+        }
+
+        function keCart(id) {
+            const p = DATA.find(x=>x.id===id);
+            if(p.s <= 0) return alert('Stok Habis!');
+            const ada = CART.find(x=>x.id===id);
+            if(ada) ada.q++; else CART.push({...p, q:1});
+            upCart();
+        }
+
+        function upCart() {
+            let t=0; CART.forEach(i=>t+=(i.h*i.q));
+            document.getElementById('cart-info').innerText = CART.length + " Produk";
+            document.getElementById('total-view').innerText = "Rp " + t.toLocaleString();
+        }
+
+        function bukaBayar() {
+            if(CART.length === 0) return;
+            let t=0;
+            document.getElementById('m-list').innerHTML = CART.map(i => {
+                t += (i.h*i.q);
+                return `<div class="receipt-line"><span>${i.n} x${i.q}</span><span>${(i.h*i.q).toLocaleString()}</span></div>`;
+            }).join('');
+            document.getElementById('m-total').innerText = "Rp " + t.toLocaleString();
+            document.getElementById('modal-p').classList.add('active');
+            document.getElementById('m-input-bayar').focus();
+        }
+
+        function hitungK() {
+            const t = CART.reduce((a,b)=>a+(b.h*b.q),0);
+            const b = parseInt(document.getElementById('m-input-bayar').value)||0;
+            const kem = b - t;
+            document.getElementById('m-kembali').innerText = "Rp " + (kem > 0 ? kem.toLocaleString() : 0);
+        }
+
+        function gasBayar() {
+            const t = CART.reduce((a,b)=>a+(b.h*b.q),0);
+            const b = parseInt(document.getElementById('m-input-bayar').value)||0;
+            if(b < t) return alert('Uang Kurang Bos!');
+            
+            CART.forEach(c => {
+                const p = DATA.find(x=>x.id===c.id);
+                if(p) p.s -= c.q;
+            });
+
+            LOG.unshift({tgl: new Date().toLocaleString(), total: t, items: [...CART]});
+            localStorage.setItem('X_LOG', JSON.stringify(LOG));
+            save();
+            alert('TRANSAKSI SUKSES!');
+            CART = []; upCart(); tutupBayar(); renderKasir();
+        }
+
+        function renderRiwayat() {
+            document.getElementById('list-riw').innerHTML = LOG.map(l => `
+                <div class="glass" style="font-size:12px">
+                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid #334155; padding-bottom:8px; margin-bottom:8px">
+                        <b>${l.tgl}</b><b style="color:var(--s)">Rp ${l.total.toLocaleString()}</b>
+                    </div>
+                    ${l.items.map(i => `<div>${i.n} x${i.q}</div>`).join('')}
+                </div>
+            `).join('');
+        }
+
+        function save() { localStorage.setItem('X_DATA', JSON.stringify(DATA)); }
+        function hapusH(id) { if(confirm('Hapus?')){ DATA=DATA.filter(x=>x.id!==id); save(); renderStok(); } }
+        function tutupBayar() { document.getElementById('modal-p').classList.remove('active'); document.getElementById('m-input-bayar').value=''; }
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        }
+        renderKasir();
+    </script>
+</body>
+</html>
